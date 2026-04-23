@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ab-cato-1
+  namespace: default
+  labels:
+    app: ab-cato-1
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: ab-cato-1
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+  namespaceSelector:
+    matchNames:
+      - default

@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ab-cato-1
+  namespace: default
+  labels:
+    app: ab-cato-1
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: ab-cato-1.rules
+      interval: 30s
+      rules:
+        - alert: HighErrorRate
+          expr: |
+            rate(ab_cato_1_http_requests_total{status_code=~"5.."}[5m])
+            / rate(ab_cato_1_http_requests_total[5m]) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            service: ab-cato-1
+          annotations:
+            summary: "High error rate on ab-cato-1"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+        - alert: SlowResponses
+          expr: |
+            histogram_quantile(0.95,
+              rate(ab_cato_1_http_duration_seconds_bucket[5m])
+            ) > 2
+          for: 10m
+          labels:
+            severity: warning
+            service: ab-cato-1
+          annotations:
+            summary: "Slow p95 response on ab-cato-1"
+            description: "p95 latency is {{ $value }}s (threshold 2s)."
+
+        - alert: PodNotReady
+          expr: |
+            kube_pod_status_ready{namespace="default",
+              pod=~"ab-cato-1-.*", condition="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            service: ab-cato-1
+          annotations:
+            summary: "ab-cato-1 pod not ready"
+            description: "Pod {{ $labels.pod }} has been not-ready for 5 minutes."
